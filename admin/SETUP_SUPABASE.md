@@ -82,15 +82,9 @@ CREATE TABLE turnos (
   nota TEXT,
   created_at TIMESTAMP DEFAULT NOW()
 );
-
--- Crear tabla usuarios_admin
-CREATE TABLE usuarios_admin (
-  id BIGSERIAL PRIMARY KEY,
-  email TEXT NOT NULL UNIQUE,
-  password TEXT NOT NULL,
-  created_at TIMESTAMP DEFAULT NOW()
-);
 ```
+
+No hace falta una tabla `usuarios_admin`: el login usa **Supabase Auth** directamente (ver Paso 5), que guarda usuarios de forma segura (contraseñas hasheadas) fuera de tus tablas.
 
 15. Click en **"Run"** (o presiona Ctrl+Enter)
 16. Deberías ver "Success" ✅
@@ -99,17 +93,18 @@ CREATE TABLE usuarios_admin (
 
 ## 👤 Paso 5: Agregar usuario admin
 
-17. Crea otra query nueva
-18. Pega esto:
+Como este panel es de un solo usuario, el admin se crea directamente en
+Supabase (no hay pantalla de registro en la app, a propósito):
 
-```sql
-INSERT INTO usuarios_admin (email, password) 
-VALUES ('admin@seb.com', 'Admin123!');
-```
+17. En Supabase, ve a **Authentication → Users**
+18. Click en **"Add user"** → **"Create new user"**
+19. Completa:
+    - **Email**: tu email real de administración
+    - **Password**: una contraseña fuerte
+    - Marca **"Auto Confirm User"** para no depender del email de confirmación
+20. Click **"Create user"**
 
-19. Click **"Run"**
-
-✅ **Admin creado**
+✅ **Admin creado** (queda guardado de forma segura por Supabase, no en texto plano)
 
 ---
 
@@ -149,9 +144,7 @@ const SUPABASE_CONFIG = {
 ## 🎉 Paso 7: Prueba el login
 
 26. Ve a `http://localhost:8000/admin/`
-27. Ingresa:
-    - **Email**: `admin@seb.com`
-    - **Contraseña**: `Admin123!`
+27. Ingresa el email y contraseña que creaste en el Paso 5
 28. Click **"Ingresar"**
 
 ✅ **¡Estás adentro!** Ahora puedes crear turnos y clientes.

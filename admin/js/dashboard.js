@@ -8,10 +8,23 @@ window.addEventListener('load', async () => {
   const user = JSON.parse(localStorage.getItem('user') || 'null');
   if (!user) {
     window.location.href = './index.html';
+    return;
   }
+
+  // Si Supabase está configurado, la sesión real manda: un localStorage
+  // falsificado a mano no alcanza para entrar sin haberse autenticado.
+  if (window.supabaseClient && user.mode === 'supabase') {
+    const { data: { session } } = await window.supabaseClient.auth.getSession();
+    if (!session) {
+      localStorage.removeItem('user');
+      window.location.href = './index.html';
+      return;
+    }
+  }
+
   currentUser = user;
   document.getElementById('userEmail').textContent = user.email;
-  
+
   // Cargar datos iniciales
   await loadHorarios();
   await loadTurnos();
@@ -21,7 +34,10 @@ window.addEventListener('load', async () => {
 // ============================================
 // LOGOUT
 // ============================================
-document.getElementById('logoutBtn').addEventListener('click', () => {
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  if (window.supabaseClient) {
+    await window.supabaseClient.auth.signOut();
+  }
   localStorage.removeItem('user');
   window.location.href = './index.html';
 });
@@ -62,7 +78,7 @@ async function loadHorarios() {
           <td>${h.hora_fin}</td>
           <td>${h.duracion_turno}</td>
           <td>
-            <button class="btn btn-sm btn-outline-danger" onclick="eliminarHorario(${h.id})">
+            <button class="btn btn-sm btn-outline-danger" onclick="eliminarHorario('${h.id}')">
               <i class="bi bi-trash"></i>
             </button>
           </td>
@@ -113,9 +129,13 @@ async function eliminarHorario(id) {
 // ============================================
 // TURNOS
 // ============================================
+let turnosCache = [];
+let editingTurnoId = null;
+
 async function loadTurnos() {
   try {
     const turnos = await DB.fetchTurnos();
+    turnosCache = turnos;
     const container = document.getElementById('turnosContent');
     
     if (turnos.length === 0) {
@@ -149,10 +169,10 @@ async function loadTurnos() {
           <td>${t.servicio}</td>
           <td><span class="badge bg-${estadoColor}">${t.estado}</span></td>
           <td>
-            <button class="btn btn-sm btn-outline-primary" onclick="editarTurno(${t.id})">
+            <button class="btn btn-sm btn-outline-primary" onclick="editarTurno('${t.id}')">
               <i class="bi bi-pencil"></i>
             </button>
-            <button class="btn btn-sm btn-outline-danger" onclick="eliminarTurno(${t.id})">
+            <button class="btn btn-sm btn-outline-danger" onclick="eliminarTurno('${t.id}')">
               <i class="bi bi-trash"></i>
             </button>
           </td>
@@ -169,20 +189,26 @@ async function loadTurnos() {
 
 document.getElementById('turnoForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  
+
   const turno = {
     cliente_id: document.getElementById('turnoCliente').value,
     servicio: document.getElementById('turnoServicio').value,
     fecha: document.getElementById('turnoFecha').value,
     hora: document.getElementById('turnoHora').value,
     nota: document.getElementById('turnoNota').value,
-    estado: 'pendiente'
   };
-  
+
   try {
-    await DB.insertTurno(turno);
+    if (editingTurnoId) {
+      await DB.updateTurno(editingTurnoId, turno);
+    } else {
+      turno.estado = 'pendiente';
+      await DB.insertTurno(turno);
+    }
     bootstrap.Modal.getInstance(document.getElementById('turnoModal')).hide();
     document.getElementById('turnoForm').reset();
+    editingTurnoId = null;
+    document.getElementById('turnoModalTitle').textContent = 'Nuevo Turno';
     await loadTurnos();
     alert('Turno guardado correctamente');
   } catch (error) {
@@ -191,9 +217,34 @@ document.getElementById('turnoForm')?.addEventListener('submit', async (e) => {
   }
 });
 
+function prepararNuevoTurno() {
+  editingTurnoId = null;
+  document.getElementById('turnoForm').reset();
+  document.getElementById('turnoModalTitle').textContent = 'Nuevo Turno';
+}
+
+function editarTurno(id) {
+  const turno = turnosCache.find((t) => String(t.id) === String(id));
+  if (!turno) {
+    alert('No se encontró el turno');
+    return;
+  }
+
+  editingTurnoId = id;
+  document.getElementById('turnoModalTitle').textContent = 'Editar Turno';
+  document.getElementById('turnoCliente').value = turno.cliente_id || '';
+  document.getElementById('turnoServicio').value = turno.servicio || '';
+  document.getElementById('turnoFecha').value = turno.fecha || '';
+  document.getElementById('turnoHora').value = turno.hora || '';
+  document.getElementById('turnoNota').value = turno.nota || '';
+
+  const modal = new bootstrap.Modal(document.getElementById('turnoModal'));
+  modal.show();
+}
+
 async function eliminarTurno(id) {
   if (!confirm('¿Eliminar este turno?')) return;
-  
+
   try {
     await DB.deleteTurno(id);
     await loadTurnos();
@@ -236,10 +287,10 @@ async function loadClientes() {
           <td>${c.telefono || '-'}</td>
           <td>${c.email || '-'}</td>
           <td>
-            <button class="btn btn-sm btn-outline-info" onclick="verHistorial(${c.id}, '${c.nombre}')">
+            <button class="btn btn-sm btn-outline-info" onclick="verHistorial('${c.id}', '${c.nombre}')">
               <i class="bi bi-file-text"></i> Historial
             </button>
-            <button class="btn btn-sm btn-outline-primary" onclick="abrirFichaModal(${c.id}, '${c.nombre}')">
+            <button class="btn btn-sm btn-outline-primary" onclick="abrirFichaModal('${c.id}', '${c.nombre}')">
               <i class="bi bi-plus"></i> Ficha
             </button>
           </td>

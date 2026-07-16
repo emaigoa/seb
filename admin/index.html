@@ -63,29 +63,30 @@
       const email = document.getElementById('email').value;
       const password = document.getElementById('password').value;
       const errorDiv = document.getElementById('loginError');
+      errorDiv.classList.add('d-none');
 
       try {
         if (window.supabaseClient) {
-          // Autenticación con Supabase (consultar tabla usuarios_admin)
-          const { data, error } = await window.supabaseClient
-            .from('usuarios_admin')
-            .select('*')
-            .eq('email', email)
-            .eq('password', password)
-            .single();
+          // Autenticación real con Supabase Auth. El único usuario admin se crea
+          // desde el dashboard de Supabase (Authentication > Users > Add user),
+          // no hay flujo de registro en esta app.
+          const { data, error } = await window.supabaseClient.auth.signInWithPassword({
+            email,
+            password,
+          });
 
-          if (error || !data) {
+          if (error || !data.session) {
             throw new Error('Email o contraseña incorrectos');
           }
 
           localStorage.setItem('user', JSON.stringify({
-            id: data.id,
-            email: data.email,
+            id: data.user.id,
+            email: data.user.email,
             mode: 'supabase'
           }));
           window.location.href = './dashboard.html';
         } else {
-          // Autenticación local (sin Supabase configurado)
+          // Fallback solo para desarrollo local sin Supabase configurado.
           if (email === 'admin@seb.com' && password === 'Admin123!') {
             localStorage.setItem('user', JSON.stringify({
               id: 'local-admin',

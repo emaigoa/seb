@@ -67,7 +67,7 @@
         <div class="card">
           <div class="card-header bg-light d-flex justify-content-between align-items-center">
             <h5 class="mb-0">📅 Gestión de Turnos</h5>
-            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#turnoModal">
+            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#turnoModal" onclick="prepararNuevoTurno()">
               <i class="bi bi-plus"></i> Nuevo Turno
             </button>
           </div>
@@ -147,7 +147,7 @@
     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">Nuevo Turno</h5>
+          <h5 class="modal-title" id="turnoModalTitle">Nuevo Turno</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <form id="turnoForm">

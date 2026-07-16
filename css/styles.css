@@ -101,6 +101,12 @@ section {
 .brand-logo {
   width: 44px;
   height: 44px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.footer-logo {
+  background: var(--blanco);
 }
 
 .hero-section {
@@ -119,7 +125,7 @@ section {
 
 .hero {
   min-height: 100vh;
-  background-image: url('https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1600&q=80');
+  background-image: url('../img/masaje-cervicocraneal.jpeg');
   background-size: cover;
   background-position: center;
   padding-top: 8rem;
@@ -212,6 +218,30 @@ section {
   padding: 2rem;
 }
 
+.product-thumb {
+  width: calc(100% + 4rem);
+  height: 240px;
+  object-fit: cover;
+  object-position: top center;
+  margin: -2rem -2rem 1rem;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.service-price {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--marron);
+  margin-bottom: 1rem;
+}
+
+.service-price span {
+  font-family: 'Lato', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--gris);
+}
+
 .service-card ul {
   padding-left: 1rem;
   margin-bottom: 1.5rem;
@@ -241,6 +271,31 @@ section {
   flex-direction: column;
   justify-content: space-between;
   min-height: 240px;
+}
+
+.combo-price {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--marron);
+  margin-bottom: 0.75rem;
+}
+
+.menu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.3rem;
+  border: 1px solid var(--dorado);
+  border-radius: 999px;
+  color: var(--marron);
+  font-weight: 500;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.menu-link:hover {
+  background: var(--dorado);
+  color: var(--blanco);
 }
 
 .benefit-item {
@@ -293,6 +348,27 @@ section {
 
 .gallery-item.wide img {
   height: 280px;
+}
+
+.gallery-item.video-item {
+  cursor: default;
+}
+
+.gallery-item.video-item video {
+  width: 100%;
+  height: 280px;
+  object-fit: cover;
+  display: block;
+}
+
+.before-after {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.before-after .gallery-item img {
+  height: 180px;
 }
 
 .testimonial-carousel {

@@ -54,26 +54,19 @@ CREATE TABLE turnos (
 );
 ```
 
-#### Tabla: `usuarios_admin` (para autenticación)
-```sql
-CREATE TABLE usuarios_admin (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email TEXT UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL,
-  nombre TEXT,
-  created_at TIMESTAMP DEFAULT now()
-);
-```
+No se necesita una tabla propia de usuarios: el login usa **Supabase Auth**
+(ver Paso 5), que guarda las credenciales de forma segura fuera de tus tablas.
 
 ### Paso 5: Configurar autenticación
 
-En Supabase:
+Como el panel es de un solo usuario, no hay pantalla de registro en la app.
+El admin se crea directamente en Supabase:
+
 1. Ir a **Authentication → Providers**
 2. Habilitar "Email" (por defecto está habilitado)
 3. Ir a **Authentication → Users**
-4. Agregar usuario:
-   - Email: `admin@seb.com`
-   - Password: `Admin123!`
+4. Click en **"Add user" → "Create new user"**, con tu email real y una
+   contraseña fuerte, marcando **"Auto Confirm User"**
 
 ---
 
@@ -89,9 +82,10 @@ http://localhost:8000/admin/index.html
 https://tudominio.com/admin/index.html
 ```
 
-### Credenciales de demo:
-- Email: `admin@seb.com`
-- Contraseña: `Admin123!`
+### Credenciales:
+Las que hayas creado en Supabase → Authentication → Users (Paso 5).
+El fallback local `admin@seb.com` / `Admin123!` solo existe cuando
+`SUPABASE_CONFIG` en `admin/js/admin.js` está vacío (modo testing sin backend).
 
 ---
 
@@ -146,17 +140,28 @@ const db = {
 ## Seguridad
 
 ### RLS (Row Level Security) en Supabase
-Configurar políticas para que solo el admin acceda:
+Sin RLS, cualquiera que tenga la anon key (visible en el código del sitio)
+puede leer y escribir turnos/clientes directamente contra la API de
+Supabase, sin pasar por el login. Como es un solo usuario autenticado por
+Supabase Auth, alcanza con exigir sesión iniciada:
 
 ```sql
 ALTER TABLE turnos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE clientes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE horarios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE fichas_clinicas ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Admin only" ON turnos
-  FOR ALL
-  USING (auth.uid() IN (
-    SELECT id FROM usuarios_admin
-  ));
+CREATE POLICY "Solo usuarios autenticados" ON turnos
+  FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Solo usuarios autenticados" ON clientes
+  FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Solo usuarios autenticados" ON horarios
+  FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Solo usuarios autenticados" ON fichas_clinicas
+  FOR ALL USING (auth.role() = 'authenticated');
 ```
+
+Correr esto una vez en el **SQL Editor** de Supabase.
 
 ---
 
